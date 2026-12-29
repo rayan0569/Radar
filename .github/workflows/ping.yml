@@ -7,10 +7,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: quel commit tourne ?
+        run: |
+          git log -1 --oneline
+          head -3 ping.py
+      - name: ping curl
+        run: |
+          code=$(curl -sS -o /tmp/out -w "%{http_code}" -X POST \
+            -H "Content-Type: application/json" \
+            -H "User-Agent: Mozilla/5.0 RadarBot/1.0" \
+            -d '{"content":"✅ radar branché (curl)"}' \
+            "${{ secrets.HOOK }}")
+          echo "HTTP $code"
+          cat /tmp/out; echo
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: ping discord
+      - name: ping python
         run: python ping.py
         env:
           HOOK: ${{ secrets.HOOK }}
