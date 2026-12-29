@@ -1,0 +1,23 @@
+name: discover
+on:
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: scan
+        run: python discover.py
+      - name: commit shops.txt
+        run: |
+          git config user.name radar
+          git config user.email bot@radar
+          git add shops.txt
+          git diff --staged --quiet || git commit -m "shops $(date -u +%F)"
+          git push
