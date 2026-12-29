@@ -41,3 +41,4 @@ with cf.ThreadPoolExecutor(12) as ex:
 res.sort(key=lambda r: -(r[3] + r[4]))
 open("shops.txt", "w", encoding="utf-8").write("\n".join(r[0] for r in res) + "\n")
 print("\n=== %d boutiques Shopify sur %d candidates -> shops.txt ===" % (len(res), len(doms)))
+boutique vue sur un TikTok, un sponsor, un influenceur fr
