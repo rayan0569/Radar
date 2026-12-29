@@ -1,0 +1,31 @@
+name: sniper
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+jobs:
+  snipe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: scan
+        run: python sniper.py
+        env:
+          HOOK: ${{ secrets.HOOK }}
+      - name: save state
+        run: |
+          git config user.name radar
+          git config user.email bot@radar
+          git add seen.json log.jsonl 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "state $(date -u +%F_%H%M)"
+          git push || (git pull --rebase --autostash && git push)
