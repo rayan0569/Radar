@@ -1,0 +1,43 @@
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url);
+
+    // 1) relais Discord (si le secret HOOK de GitHub pointe ici)
+    if (u.searchParams.get("k") === env.KEY) {
+      const r = await fetch(env.HOOK, { method: "POST",
+        headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 Chrome/124" },
+        body: await req.text() });
+      return new Response(await r.text(), { status: r.status });
+    }
+
+    // 2) ping Gumroad
+    if (u.pathname === "/sale" && req.method === "POST") {
+      const raw = await req.text();
+      let j = {};
+      try { j = JSON.parse(raw); } catch { j = Object.fromEntries(new URLSearchParams(raw)); }
+      if (String(j.seller_id || "") !== env.SELLER_ID) return new Response("no", { status: 403 });
+      if (j.test === "yes" || j.test === true) return new Response("ok");
+      await env.KV.put("ok:" + String(j.email || "").toLowerCase().trim(), "1");
+      return new Response("ok");
+    }
+
+    // 3) /claim : le client tape son mail -> lien canal usage unique
+    if (u.pathname === "/claim") {
+      const m = (u.searchParams.get("e") || "").toLowerCase().trim();
+      if (!m) return page(`<form method="get"><input name="e" placeholder="ton mail Gumroad" style="padding:12px;width:280px;border-radius:8px;border:0"><button style="padding:12px 18px;border-radius:8px;border:0;background:#39d98a">OK</button></form>`);
+      if (!(await env.KV.get("ok:" + m))) return page("Pas trouvé. Utilise <b>exactement</b> le mail de ton achat Gumroad.");
+      const r = await (await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/createChatInviteLink`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: env.CHAT_ID, member_limit: 1,
+          expire_date: Math.floor(Date.now() / 1000) + 86400 }) })).json();
+      if (!r.ok) return page("Erreur Telegram : " + r.description);
+      await env.KV.delete("ok:" + m);
+      return page(`<b>Bienvenue pirate.</b><br><br><a href="${r.result.invite_link}" style="font-size:22px;color:#39d98a">→ Entre dans le canal</a><br><br><small>Lien unique, valable 24 h.</small>`);
+    }
+
+    return new Response("radar ok");
+  }
+};
+const page = b => new Response(
+  `<body style="background:#0b0f14;color:#e8f0f7;font:17px system-ui;padding:40px">${b}</body>`,
+  { headers: { "Content-Type": "text/html; charset=utf-8" } });
