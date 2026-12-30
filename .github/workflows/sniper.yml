@@ -18,12 +18,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: verif syntaxe
+        run: python -m py_compile sniper.py && echo "syntaxe OK"
       - name: scan
         run: python sniper.py
         env:
           HOOK: ${{ secrets.HOOK }}
       - name: save state
         run: |
+          git config user.name radar
+          git config user.email bot@radar
+          git add seen.json log.jsonl 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "state $(date -u +%F_%H%M)"
+          git push || (git pull --rebase --autostash && git push)
           git config user.name radar
           git config user.email bot@radar
           git add seen.json log.jsonl 2>/dev/null || true
