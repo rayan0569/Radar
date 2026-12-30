@@ -33,16 +33,22 @@ for base in shops:
             try:
                 pr = float(v.get("price") or 0); cmp_ = float(v.get("compare_at_price") or 0)
             except Exception: continue
-            if pr <= 0.01: tag = "🟥 0 €"
-            elif pr <= 5: tag = "🟥 <5 €"
+                        hidden = bool(p.get("template_suffix")) or str(p.get("product_type", "")).lower() in (
+                "cadeau", "gift", "échantillon", "sample", "goodies")
+            if   pr <= 0.01: tag = "🎁 0 €" + (" (caché)" if hidden else "")
+            elif pr <= 5:    tag = "🟥 <5 €"
             elif cmp_ and pr and cmp_ >= pr * 3: tag = "🟧 -75%+"
             else: continue
             key = f"{base}:{v.get('id')}"
             if key in seen or any(key == c[2] for c in cands): continue
-            host = base.replace("https://","").replace("http://","").rstrip("/")
-            line = (f"{tag} **{str(p.get('title','?'))[:60]}** — {pr:.2f} €"
+            host = base.replace("https://", "").replace("http://", "").rstrip("/")
+            vid = v.get("id")
+            # 0 € = page produit souvent morte -> panier direct
+            link = (f"https://{host}/cart/{vid}:1" if pr <= 0.01
+                    else f"https://{host}/products/{p.get('handle')}?variant={vid}")
+            line = (f"{tag} **{str(p.get('title', '?'))[:60]}** — {pr:.2f} €"
                     + (f" ~~{cmp_:.0f} €~~" if cmp_ else "")
-                    + f"\nhttps://{host}/products/{p.get('handle')}?variant={v.get('id')}")
+                    + f"\n{link}")
             cands.append((pr, line, key))
     print(f"  OK {base}: {len(d['products'])} prod / {nv} var")
 
